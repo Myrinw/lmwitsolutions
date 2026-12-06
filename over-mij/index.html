@@ -483,4 +483,42 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObse
   });
   for (const terminal of document.querySelectorAll(".stack-window")) terminals.observe(terminal);
 }
-</script></body></html>
+</script><aside id="analytics-choice" aria-label="Analytische cookies" hidden style="position:fixed;bottom:16px;left:16px;max-width:min(410px,90vw);padding:18px;background:#fff;color:#152c25;border:1px solid #516a61;border-radius:12px;z-index:10"><strong>Analytische cookies</strong><p>Mag LMW Google Analytics gebruiken om paginabezoek en contactacties te meten?</p><button type="button" data-choice="yes">Toestaan</button> <button type="button" data-choice="no">Weigeren</button></aside><button type="button" id="analytics-settings">Cookievoorkeuren</button><script>(()=>{
+    const container="GTM-P3GHKC9G",page="over-mij";
+    const key='lmw.analytics', panel=document.getElementById('analytics-choice');
+    let choice=null, loaded=false, booked=new Set();
+    try{choice=localStorage.getItem(key)}catch{}
+    function load(){
+      if(loaded||choice!=='yes')return;
+      loaded=true;
+      window.dataLayer=window.dataLayer||[];
+      function consent(){window.dataLayer.push(arguments)}
+      consent('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+      window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js',content_path:page});
+      const tag=document.createElement('script');tag.async=true;
+      tag.src='https://www.googletagmanager.com/gtm.js?id='+container;document.head.append(tag);
+    }
+    function emit(event,fields){if(choice==='yes'&&loaded)window.dataLayer.push({event,content_path:page,...fields})}
+    document.getElementById('analytics-settings').onclick=()=>{panel.hidden=false};
+    panel.onclick=e=>{
+      const value=e.target.closest('button')?.dataset.choice;if(!value)return;
+      choice=value;try{localStorage.setItem(key,value)}catch{}panel.hidden=true;
+      if(choice==='no'&&loaded){(function(){window.dataLayer.push(arguments)})('consent','update',{analytics_storage:'denied'});location.reload();return}load();
+    };
+    panel.hidden=choice==='yes'||choice==='no';load();
+    document.addEventListener('click',e=>{
+      const a=e.target.closest('a[href]');if(!a)return;
+      const url=new URL(a.href,location.href);
+      const method=url.protocol==='mailto:'?'email':url.hostname==='wa.me'?'whatsapp':url.hostname==='calendly.com'?'calendly':null;
+      if(a.dataset.meetingCta==='true')emit('meeting_cta_click',{});
+      if(method)emit('contact_click',{contact_method:method});
+    });
+    window.addEventListener('message',e=>{
+      const frame=document.querySelector('iframe.calendar');
+      if(!frame||e.source!==frame.contentWindow||e.origin!=='https://calendly.com'||choice!=='yes')return;
+      if(e.data?.event==='calendly.event_scheduled'){
+        const booking=e.data.payload?.event?.uri||'scheduled';if(booked.has(booking))return;booked.add(booking);
+        emit('generate_lead',{contact_method:'calendly'});
+      }
+    });
+  })();</script></body></html>
